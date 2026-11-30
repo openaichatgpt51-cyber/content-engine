@@ -11,7 +11,7 @@ import { buildSuggestPrompt } from '../../../lib/n8n-wait'
 // (that would need a SerpAPI key/account that doesn't exist yet) — a
 // reasonable fast-follow, not a blocker for this to be useful today.
 const PLATFORM_GUIDANCE = {
-  LinkedIn:  'Professional insight, thought leadership, industry analysis, lessons learned. Topics should sound like something a credible expert in the field would post, pitched at the brand's actual audience.',
+  LinkedIn:  'Professional insight, thought leadership, industry analysis, lessons learned. Topics should sound like something a credible expert in the field would post, pitched at the actual audience of the brand.',
   Instagram: 'More visual and human — behind-the-scenes, team/culture moments, product in use, relatable takes. Still on-brand, less formal than LinkedIn.',
   Twitter:   'Punchy, timely, opinionated takes. Short-form hooks, not long-form analysis — a single sharp idea per topic.',
 }
