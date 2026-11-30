@@ -24,10 +24,28 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
+  id-token: write         # claude-code-action needs an OIDC token; its absence made every agent run fail
   contents: write        # needed if the agent commits new tests/log entries
   pull-requests: write    # needed if the agent posts its test plan as a comment
 
 jobs:
+  # Compiles the whole app, so syntax and import errors in routes and pages
+  # (which the unit tests never load) fail the PR instead of the Vercel deploy.
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: next build with placeholder env
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+          SUPABASE_SERVICE_ROLE_KEY: placeholder
+          STRIPE_SECRET_KEY: sk_test_placeholder
+          NEXT_PUBLIC_APP_URL: https://placeholder.example
+
   existing-suite:
     name: Run existing test suite
     runs-on: ubuntu-latest
@@ -61,6 +79,7 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             Read docs/qa/adversarial-testing-prompt.md and follow it exactly.
 
