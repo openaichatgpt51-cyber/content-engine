@@ -6,6 +6,7 @@ import { supabase } from '../../../lib/supabase'
 import { useBrand } from '../../../components/BrandProvider'
 import { scopeBrand } from '../../../lib/brand-scope'
 import { needsResume } from '../../../lib/campaign-jobs-rules'
+import { campaignTarget, batchSizes, WEEK_OPTIONS, PER_WEEK_OPTIONS } from '../../../lib/campaign-plan'
 
 const TONES = [
   { value: 'professional', label: 'Professional' },
@@ -37,6 +38,9 @@ export default function CampaignPage() {
   const [jobId,    setJobId]    = useState(null)
   const [progress, setProgress] = useState(null)   // { job, items, summary, etaMinutes }
   const [suggesting, setSuggesting] = useState({})   // { LinkedIn: true } while loading
+  const [weeks, setWeeks] = useState(4)
+  const [perWeek, setPerWeek] = useState(3)
+  const target = campaignTarget(weeks, perWeek)
 
   // Pick up a campaign that is still running (refresh, other device).
   useEffect(() => {
@@ -78,18 +82,23 @@ export default function CampaignPage() {
     setSuggesting(s => ({ ...s, [platformKey]: true }))
     setError('')
     try {
-      const res = await fetch('/api/suggest-topics', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform: platformKey, count: 5 }),
-      })
-      const body = await res.json()
-      if (!res.ok) throw new Error(body.error || 'Suggestion failed')
-      // Append to whatever's already there rather than overwrite — the
-      // user may have already typed something worth keeping.
-      const existing = platformState[platformKey].topicsText.trim()
-      const combined = [existing, ...body.topics].filter(Boolean).join('\n')
-      updatePlatform(platformKey, 'topicsText', combined)
+      // Top up to the campaign target in batches. Each batch sees what is
+      // already in the box, so topics stay on theme and don't repeat.
+      let text = platformState[platformKey].topicsText.trim()
+      const have = text ? text.split('\n').filter(l => l.trim()).length : 0
+      const sizes = batchSizes(have, target)
+      if (!sizes.length) { setError(`You already have ${have} topics, enough for ${weeks} week${weeks === 1 ? '' : 's'} at ${perWeek} a week.`); return }
+      for (const count of sizes) {
+        const res = await fetch('/api/suggest-topics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ platform: platformKey, count, existing: text }),
+        })
+        const body = await res.json()
+        if (!res.ok) throw new Error(body.error || 'Suggestion failed')
+        text = [text, ...body.topics].filter(Boolean).join('\n')
+        updatePlatform(platformKey, 'topicsText', text)
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -297,6 +306,19 @@ export default function CampaignPage() {
       </p>
 
       <form onSubmit={handleSubmit}>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginBottom: 20, padding: '14px 18px', border: '1.5px solid var(--fog-60)', borderRadius: 'var(--radius-lg)', background: 'var(--white)', fontSize: '0.875rem' }}>
+          <label>How long{' '}
+            <select value={weeks} onChange={e => setWeeks(Number(e.target.value))} style={{ padding: '4px 8px', border: '1.5px solid var(--fog-60)', borderRadius: 'var(--radius-sm)' }}>
+              {WEEK_OPTIONS.map(w => <option key={w} value={w}>{w} week{w === 1 ? '' : 's'}</option>)}
+            </select>
+          </label>
+          <label>Posts per week{' '}
+            <select value={perWeek} onChange={e => setPerWeek(Number(e.target.value))} style={{ padding: '4px 8px', border: '1.5px solid var(--fog-60)', borderRadius: 'var(--radius-sm)' }}>
+              {PER_WEEK_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <span style={{ color: 'var(--ink-40)' }}>= {target} topics per platform list. "Suggest topics" fills up to this number.</span>
+        </div>
         {PLATFORMS.map((p, idx) => {
           const isSource = p.key === 'LinkedIn'
           const isCopying = !isSource && !!copyFrom[p.key]
@@ -312,7 +334,7 @@ export default function CampaignPage() {
                 <input type="checkbox" checked={enabled[p.key]} onChange={() => togglePlatform(p.key)} style={{ width: 18, height: 18, accentColor: 'var(--ink)' }} />
                 <span>{p.icon}</span>
                 <span style={{ fontWeight: 600, fontSize: '0.9375rem' }}>{p.label}</span>
-                {enabled[p.key] && <span style={{ fontSize: '0.75rem', color: 'var(--ink-20)' }}>{count} topic{count === 1 ? '' : 's'}</span>}
+                {enabled[p.key] && <span style={{ fontSize: '0.75rem', color: 'var(--ink-20)' }}>{count} of {target} topic{target === 1 ? '' : 's'}</span>}
 
                 {!isSource && enabled[p.key] && (
                   <label style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8125rem', color: 'var(--ink-40)', cursor: 'pointer' }}>
