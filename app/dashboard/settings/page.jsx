@@ -40,7 +40,6 @@ const PLATFORMS = [
     bg:       '#F5F5F5',
     desc:     'Post threads and hooks to your X account',
     authPath: '/api/auth/twitter',
-    caveat:   "You can connect now to import your past posts. Publishing to X isn't live yet",
   },
   // Hidden until TikTok app credentials are configured, so nobody hits a broken connect.
   ...(process.env.NEXT_PUBLIC_TIKTOK_ENABLED === 'true' ? [{
