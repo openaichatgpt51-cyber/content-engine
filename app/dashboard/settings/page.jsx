@@ -42,6 +42,17 @@ const PLATFORMS = [
     authPath: '/api/auth/twitter',
     caveat:   "You can connect now to import your past posts. Publishing to X isn't live yet",
   },
+  // Hidden until TikTok app credentials are configured, so nobody hits a broken connect.
+  ...(process.env.NEXT_PUBLIC_TIKTOK_ENABLED === 'true' ? [{
+    key:      'tiktok',
+    label:    'TikTok',
+    icon:     '🎵',
+    color:    '#010101',
+    bg:       '#F1F1F2',
+    desc:     'Post photos and short videos to your TikTok account',
+    authPath: '/api/auth/tiktok',
+    caveat:   'Connecting works now. Until TikTok approves our app, posts can only be private (visible only to you)',
+  }] : []),
 ]
 
 const TONES = ['Professional', 'Casual', 'Provocative', 'Educational', 'Inspiring']
