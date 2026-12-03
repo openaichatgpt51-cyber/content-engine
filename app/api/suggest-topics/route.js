@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from '../../../lib/supabase-server'
 import { supabaseAdmin } from '../../../lib/supabase-admin'
 import { resolveActiveBrandId } from '../../../lib/brand'
 import { buildSuggestPrompt } from '../../../lib/n8n-wait'
+import { parseTopics } from '../../../lib/parse-topics'
 
 // Distinct platform norms matter here — the same brand shouldn't get
 // identical topic suggestions for LinkedIn and Twitter. This is deliberately
@@ -68,19 +69,7 @@ export async function POST(request) {
     const body = await openaiRes.json()
     let topics = []
     try {
-      const raw = body.choices?.[0]?.message?.content || '[]'
-      const parsed = JSON.parse(raw)
-      // Model might wrap the array in an object depending on how it
-      // interprets response_format — handle both shapes defensively.
-      let raw0 = Array.isArray(parsed) ? parsed : (parsed.topics ?? Object.values(parsed)[0] ?? [])
-      // The model sometimes returns one string (newline-separated, maybe numbered)
-      // instead of an array — spreading that later turns it into single characters.
-      if (typeof raw0 === 'string') raw0 = raw0.split('\n')
-      if (!Array.isArray(raw0)) raw0 = Object.values(raw0 || {})
-      topics = raw0
-        .map(t => (typeof t === 'string' ? t : (t && (t.topic || t.title)) || ''))
-        .map(t => t.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
-        .filter(t => t.length > 12)
+      topics = parseTopics(body.choices?.[0]?.message?.content || '[]')
     } catch {
       return NextResponse.json({ error: 'Could not parse suggested topics — try again' }, { status: 502 })
     }

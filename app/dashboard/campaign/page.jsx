@@ -86,17 +86,23 @@ export default function CampaignPage() {
       // already in the box, so topics stay on theme and don't repeat.
       let text = platformState[platformKey].topicsText.trim()
       const have = text ? text.split('\n').filter(l => l.trim()).length : 0
-      const sizes = batchSizes(have, target)
-      if (!sizes.length) { setError(`You already have ${have} topics, enough for ${weeks} week${weeks === 1 ? '' : 's'} at ${perWeek} a week.`); return }
-      for (const count of sizes) {
+      if (!batchSizes(have, target).length) { setError(`You already have ${have} topics, enough for ${weeks} week${weeks === 1 ? '' : 's'} at ${perWeek} a week.`); return }
+      // The model can return fewer than asked, so keep topping up (max 4 rounds).
+      for (let round = 0; round < 4; round++) {
+        const current = text ? text.split('\n').filter(l => l.trim()).length : 0
+        const sizes = batchSizes(current, target)
+        if (!sizes.length) break
         const res = await fetch('/api/suggest-topics', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ platform: platformKey, count, existing: text }),
+          body: JSON.stringify({ platform: platformKey, count: sizes[0], existing: text }),
         })
         const body = await res.json()
         if (!res.ok) throw new Error(body.error || 'Suggestion failed')
-        text = [text, ...body.topics].filter(Boolean).join('\n')
+        const lower = new Set(text.split('\n').map(l => l.trim().toLowerCase()))
+        const fresh = body.topics.filter(t => !lower.has(t.toLowerCase()))
+        if (!fresh.length) break
+        text = [text, ...fresh].filter(Boolean).join('\n')
         updatePlatform(platformKey, 'topicsText', text)
       }
     } catch (err) {
