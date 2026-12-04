@@ -51,7 +51,7 @@ export default async function AdminAnalytics({ searchParams }) {
         <div className="ops-card ops-stat"><span className="ops-stat-label">Posts generated today</span><span className="ops-stat-value">{gen.postsToday}</span><span className="ops-small ops-muted">{gen.reqToday} requested{gen.reqToday > gen.postsToday ? ` · ${gen.reqToday - gen.postsToday} still generating or failed` : ''}{gen.failedToday ? ` · ${gen.failedToday} refused by n8n` : ''}</span></div>
         <div className="ops-card ops-stat"><span className="ops-stat-label">Last 7 days</span><span className="ops-stat-value">{gen.posts7d}</span></div>
         <div className="ops-card ops-stat"><span className="ops-stat-label">This month</span><span className="ops-stat-value">{gen.postsMonth}</span><span className="ops-small ops-muted">{gen.reqMonth} requested{gen.blockedMonth ? ` · ${gen.blockedMonth} blocked by monthly limits` : ''}</span></div>
-        <div className="ops-card ops-stat"><span className="ops-stat-label">All time</span><span className="ops-stat-value">{gen.postsTotal}</span></div>
+        <div className="ops-card ops-stat"><span className="ops-stat-label">All time</span><span className="ops-stat-value">{gen.postsTotal}</span><span className="ops-small ops-muted">{gen.publishedTotal} published · {gen.publishedMonth} this month</span></div>
       </section>
 
       <nav aria-label="Analytics sections" className="ops-tabs">

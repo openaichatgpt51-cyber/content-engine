@@ -105,11 +105,12 @@ export default async function ClientDetail({ params, searchParams }) {
 async function Overview({ id, admin, summary, onboarding, contract, money, brandName }) {
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
   const [{ data: posts }, { data: upcoming }] = await Promise.all([
-    supabaseAdmin.from('posts').select('id, posting_status, created_at').eq('client_id', id).gte('created_at', since),
+    supabaseAdmin.from('posts').select('id, posting_status, created_at, linkedin_posted, twitter_posted, instagram_posted').eq('client_id', id).gte('created_at', since),
     supabaseAdmin.from('posts').select(POST_COLS).eq('client_id', id).in('posting_status', ['PENDING', 'HALTED']).limit(100),
   ])
   const list = posts || []
-  const published = list.filter(p => p.posting_status === 'DONE' || p.posting_status === 'PARTIAL').length
+  const isPublished = p => ['DONE', 'PARTIAL'].includes(p.posting_status) || p.linkedin_posted === 'YES' || p.twitter_posted === 'YES' || p.instagram_posted === 'YES'
+  const published = list.filter(isPublished).length
   const rejected = list.filter(p => p.posting_status === 'REJECTED').length
   const decided = list.filter(p => !['AWAITING_APPROVAL'].includes(p.posting_status)).length
   const failed = list.filter(p => p.posting_status === 'FAILED').length
@@ -169,7 +170,7 @@ async function Overview({ id, admin, summary, onboarding, contract, money, brand
       </section>
 
       <section aria-label="Last 30 days" className="ops-stats">
-        <div className="ops-card ops-stat"><span className="ops-stat-label">Published (30 days)</span><span className="ops-stat-value">{published}</span></div>
+        <div className="ops-card ops-stat"><span className="ops-stat-label">Published (30 days)</span><span className="ops-stat-value">{published}</span><span className="ops-small ops-muted">{summary?.published_total ?? '—'} all time{summary?.last_published_at ? ` · last ${formatDate(summary.last_published_at)}` : ''}</span></div>
         <div className="ops-card ops-stat"><span className="ops-stat-label">Approval rate</span><span className="ops-stat-value">{decided ? Math.round(((decided - rejected) / decided) * 100) + '%' : '—'}</span><span className="ops-small ops-muted">{rejected} rejected of {decided} decided</span></div>
         <div className="ops-card ops-stat"><span className="ops-stat-label">Median time to approve</span><span className="ops-stat-value">{medianHours == null ? '—' : medianHours < 1 ? '<1 h' : Math.round(medianHours) + ' h'}</span><span className="ops-small ops-muted">from status history</span></div>
         <div className={`ops-card ops-stat ${failed ? 'bad' : ''}`}><span className="ops-stat-label">Failed (30 days)</span><span className="ops-stat-value">{failed}</span></div>

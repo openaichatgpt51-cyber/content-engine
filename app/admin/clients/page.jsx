@@ -48,7 +48,7 @@ export default async function AdminClients({ searchParams }) {
       <header className="ops-head">
         <div className="ops-stack" style={{ gap: 4 }}>
           <h1 className="ops-h1">Clients</h1>
-          <p className="ops-sub">{rows.length} client{rows.length === 1 ? '' : 's'}{money ? ` · ${formatNaira(mrr)} monthly recurring revenue` : ''} · {rows.reduce((n, r) => n + (r.posts_today || 0), 0)} posts generated today, {rows.reduce((n, r) => n + (r.posts_month || 0), 0)} this month</p>
+          <p className="ops-sub">{rows.length} client{rows.length === 1 ? '' : 's'}{money ? ` · ${formatNaira(mrr)} monthly recurring revenue` : ''} · {rows.reduce((n, r) => n + (r.posts_total || 0), 0)} posts generated, {rows.reduce((n, r) => n + (r.published_total || 0), 0)} published · {rows.reduce((n, r) => n + (r.posts_today || 0), 0)} today</p>
           <LiveRefresh />
         </div>
         {can(admin.role, 'clients.create') && <Link href="/admin/clients/new" className="ops-btn primary">+ New client</Link>}
@@ -73,7 +73,7 @@ export default async function AdminClients({ searchParams }) {
           <caption className="ops-sr">Clients, sorted by risk then name</caption>
           <thead><tr>
             <th scope="col">Client</th><th scope="col">Status</th><th scope="col">Plan</th><th scope="col">Invoice</th>
-            <th scope="col">Brands</th><th scope="col">Posts generated</th><th scope="col">Monthly usage</th><th scope="col">Next 7 days</th><th scope="col">Risk</th>
+            <th scope="col">Brands</th><th scope="col">Posts</th><th scope="col">Monthly usage</th><th scope="col">Next 7 days</th><th scope="col">Risk</th>
           </tr></thead>
           <tbody>
             {shown.length === 0 && <tr><td colSpan={9}><div className="ops-empty"><strong>No clients match</strong><span className="ops-muted">Try another filter or search.</span></div></td></tr>}
@@ -93,8 +93,9 @@ export default async function AdminClients({ searchParams }) {
                 <td className="nowrap">{r.invoiceState === 'overdue' ? <span className="ops-text-bad">Overdue</span> : r.invoiceState === 'none' ? <span className="ops-muted">None yet</span> : money ? <span className={r.invoiceState === 'paid' ? 'ops-text-good' : ''}>{r.invoiceState === 'paid' ? 'Paid' : 'Sent'}</span> : <span className="ops-text-good">Up to date</span>}</td>
                 <td className="nowrap">{r.brands} of {r.max_brands}</td>
                 <td className="nowrap">
-                  <span className="ops-strong">{r.posts_today || 0}</span> today · {r.posts_month || 0} this month
-                  <div className="ops-small ops-muted">{(r.generations_today || 0) > (r.posts_today || 0) ? `${r.generations_today - r.posts_today} still generating or failed · ` : ''}{r.last_post_at ? `last ${formatDate(r.last_post_at)}` : 'no posts yet'}</div>
+                  <span className="ops-strong">{r.posts_total ?? '—'}</span> generated · <span className="ops-strong">{r.published_total ?? '—'}</span> published
+                  <div className="ops-small ops-muted">{r.posts_today || 0} today · {r.posts_month || 0} this month{(r.generations_today || 0) > (r.posts_today || 0) ? ` · ${r.generations_today - r.posts_today} still generating or failed` : ''}</div>
+                  <div className="ops-small ops-muted">{r.last_published_at ? `last published ${formatDate(r.last_published_at)}` : r.last_post_at ? `last generated ${formatDate(r.last_post_at)}` : 'no posts yet'}</div>
                 </td>
                 <td className="nowrap">{r.usage_metering && r.monthly_post_limit ? (
                   <>
