@@ -2,6 +2,7 @@ import { createSupabaseServerClient } from '../../../lib/supabase-server'
 import { loadBrandContext } from '../../../lib/brand'
 import { MULTI_BRAND_ENABLED } from '../../../lib/featureFlags'
 import { scopeBrand } from '../../../lib/brand-scope'
+import RefreshAnalyticsButton from '../../../components/RefreshAnalyticsButton'
 
 export default async function AnalyticsPage() {
   const supabase = await createSupabaseServerClient()
@@ -29,6 +30,8 @@ export default async function AnalyticsPage() {
       <p style={{ color: 'var(--ink-20)', fontSize: '0.875rem', marginBottom: 28 }}>
         LinkedIn and X engagement — data appears roughly 24h after a post publishes.
       </p>
+
+      <RefreshAnalyticsButton />
 
       {posts.length === 0 ? (
         <div style={{
