@@ -49,7 +49,9 @@ export async function POST(request) {
   // 2. Client details
   const now = new Date().toISOString()
   const { error: cErr } = await supabaseAdmin.from('clients').upsert({
-    id: userId, email: input.email, company_name: input.company_name, contact_name: input.contact_name,
+    // clients.name is NOT NULL (the client app shows it as the account name).
+    id: userId, email: input.email, name: input.contact_name || input.company_name || input.email,
+    company_name: input.company_name, contact_name: input.contact_name,
     max_brands: input.max_brands, lifecycle: 'active', provisioned_by: admin.id, provisioned_at: now,
   }, { onConflict: 'id' })
   if (cErr) return fail('Could not save the client: ' + cErr.message)
